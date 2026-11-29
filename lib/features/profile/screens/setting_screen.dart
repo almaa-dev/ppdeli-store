@@ -7,6 +7,7 @@ import 'package:ppdelistore/common/widgets/custom_app_bar_widget.dart';
 import 'package:ppdelistore/common/widgets/custom_bottom_sheet_widget.dart';
 import 'package:ppdelistore/common/widgets/details_custom_card.dart';
 import 'package:ppdelistore/common/widgets/switch_button_widget.dart';
+import 'package:ppdelistore/features/app_pinning/widgets/app_pinning_settings_widget.dart';
 import 'package:ppdelistore/features/auth/controllers/auth_controller.dart';
 import 'package:ppdelistore/features/profile/controllers/profile_controller.dart';
 import 'package:ppdelistore/features/profile/widgets/notification_status_change_bottom_sheet.dart';
@@ -120,6 +121,21 @@ class _SettingScreenState extends State<SettingScreen> {
                             ],
                           ),
                         ),
+                      )
+                    : const SizedBox(),
+
+                SizedBox(height: Dimensions.paddingSizeExtraOverLarge),
+
+                /// App Pinning (Android Screen Pinning) - manager only section.
+                GetPlatform.isAndroid
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(
+                            height: Dimensions.paddingSizeDefault,
+                          ),
+                          const AppPinningSettingsWidget(),
+                        ],
                       )
                     : const SizedBox(),
 

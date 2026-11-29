@@ -17,6 +17,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'helper/get_di.dart' as di;
@@ -139,6 +140,17 @@ class MyApp extends StatelessWidget {
                 AppConstants.languages[0].languageCode!,
                 AppConstants.languages[0].countryCode,
               ),
+              // Arabic (RTL) and English (LTR) are supported. GetX applies the
+              // matching text direction automatically for the active locale.
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: const [
+                Locale('en', 'US'),
+                Locale('ar', 'SA'),
+              ],
               initialRoute: RouteHelper.getSplashRoute(body),
               getPages: RouteHelper.routes,
               defaultTransition: Transition.topLevel,

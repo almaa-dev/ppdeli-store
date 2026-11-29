@@ -1,5 +1,6 @@
 import 'package:ppdelistore/features/auth/controllers/auth_controller.dart';
 import 'package:ppdelistore/features/profile/controllers/profile_controller.dart';
+import 'package:ppdelistore/features/language/widgets/language_selection_sheet.dart';
 import 'package:ppdelistore/features/menu/domain/models/menu_model.dart';
 import 'package:ppdelistore/features/subscription/controllers/subscription_controller.dart';
 import 'package:ppdelistore/helper/route_helper.dart';
@@ -31,6 +32,11 @@ class MenuButtonWidget extends StatelessWidget {
       onTap: () async {
         if (menu.isBlocked) {
           showCustomSnackBar('this_feature_is_blocked_by_admin'.tr);
+        } else if (menu.isLanguage) {
+          Get.bottomSheet(
+            const LanguageSelectionSheet(),
+            isScrollControlled: true,
+          );
         } else if (menu.isNotSubscribe) {
           showCustomSnackBar('you_have_no_available_subscription'.tr);
         } else {

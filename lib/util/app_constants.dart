@@ -317,6 +317,12 @@ class AppConstants {
   static const String lowStockStatus = 'pickles_sales_low_stock';
   static const String moduleType = 'pickles_sales_module_type';
 
+  /// App Pinning (Android Screen Pinning) - device specific manager preference.
+  static const String appPinningEnabled = 'app_pinning_enabled';
+
+  /// Last known Android lock task state, kept for display purposes only.
+  static const String lastKnownPinningStatus = 'last_known_pinning_status';
+
   static const String topic = 'all_zone_store';
   static const String zoneTopic = 'zone_topic';
   static const String moduleId = 'moduleId';
@@ -349,6 +355,12 @@ class AppConstants {
       languageName: 'English',
       countryCode: 'US',
       languageCode: 'en',
+    ),
+    LanguageModel(
+      imageUrl: Images.arabic,
+      languageName: 'العربية',
+      countryCode: 'SA',
+      languageCode: 'ar',
     ),
   ];
 }

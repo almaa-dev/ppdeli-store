@@ -1762,5 +1762,18 @@
   "reconnect_now": "Reconnect now",
   "auto_print_failed": "Could not print the invoice automatically.",
   "auto_print_failed_check_printer": "Printing failed. Please check the printer connection.",
-  "auto_print_failed_no_printer": "No printer paired. Please open the Printer screen and pair one."
+  "auto_print_failed_no_printer": "No printer paired. Please open the Printer screen and pair one.",
+  "app_pinning_section": "App Protection",
+  "app_pinning_title": "App Pinning",
+  "app_pinning_description": "When this feature is enabled, the shop app is pinned to the screen to reduce the possibility of employees leaving it during work.",
+  "app_pinning_status_disabled": "Feature is disabled",
+  "app_pinning_status_awaiting": "Waiting for app pinning confirmation",
+  "app_pinning_status_pinned": "App is pinned to the screen",
+  "app_pinning_status_cancelled": "App pinning was cancelled",
+  "app_pinning_status_unsupported": "This device does not support this feature",
+  "app_pinning_status_failed": "Could not enable app pinning",
+  "app_pinning_stop_action": "Stop app pinning",
+  "app_pinning_disable_confirm": "Do you want to stop app pinning? Android may still require the device's supported system unpin gesture or confirmation to leave Screen Pinning.",
+  "app_pinning_stop_manual_required": "Android requires the device's supported system unpin gesture or confirmation to leave Screen Pinning.",
+  "app_pinning_repin_offer": "The app is no longer pinned. Do you want to pin it again?"
 }

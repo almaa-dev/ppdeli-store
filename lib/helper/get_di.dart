@@ -99,6 +99,11 @@ import 'package:ppdelistore/features/payment/domain/services/payment_service_int
 import 'package:ppdelistore/features/printer/domain/repositories/printer_repository.dart';
 import 'package:ppdelistore/features/printer/domain/repositories/printer_repository_interface.dart';
 import 'package:ppdelistore/features/printer/presentation/printer_controller.dart';
+import 'package:ppdelistore/features/app_pinning/controllers/app_pinning_controller.dart';
+import 'package:ppdelistore/features/app_pinning/domain/repositories/app_pinning_repository.dart';
+import 'package:ppdelistore/features/app_pinning/domain/repositories/app_pinning_repository_interface.dart';
+import 'package:ppdelistore/features/app_pinning/domain/services/app_pinning_service.dart';
+import 'package:ppdelistore/features/app_pinning/domain/services/app_pinning_service_interface.dart';
 import 'package:ppdelistore/features/profile/controllers/profile_controller.dart';
 import 'package:ppdelistore/features/profile/domain/repositories/profile_repository.dart';
 import 'package:ppdelistore/features/profile/domain/repositories/profile_repository_interface.dart';
@@ -325,6 +330,10 @@ Future<Map<String, Map<String, String>>> init() async {
   );
   Get.lazyPut(() => printerRepositoryInterface);
 
+  AppPinningRepositoryInterface appPinningRepositoryInterface =
+      AppPinningRepository(sharedPreferences: Get.find());
+  Get.lazyPut(() => appPinningRepositoryInterface);
+
   ///Taxi module Repositories
   ProviderRepositoryInterface providerRepositoryInterface = ProviderRepository(
     apiClient: Get.find(),
@@ -449,6 +458,11 @@ Future<Map<String, Map<String, String>>> init() async {
   );
   Get.lazyPut(() => profileServiceInterface);
 
+  AppPinningServiceInterface appPinningServiceInterface = AppPinningService(
+    appPinningRepositoryInterface: Get.find(),
+  );
+  Get.lazyPut(() => appPinningServiceInterface);
+
   AddressServiceInterface addressServiceInterface = AddressService(
     addressRepositoryInterface: Get.find(),
   );
@@ -556,6 +570,13 @@ Future<Map<String, Map<String, String>>> init() async {
   );
   Get.lazyPut(() => PaymentController(paymentServiceInterface: Get.find()));
   Get.lazyPut(() => ProfileController(profileServiceInterface: Get.find()));
+  // The App Pinning controller is registered as a permanent instance so that it
+  // can observe the application lifecycle (launch / resume) and keep the UI in
+  // sync with the *real* Android pinning state.
+  Get.put(
+    AppPinningController(appPinningServiceInterface: Get.find()),
+    permanent: true,
+  );
   Get.lazyPut(() => AddressController(addressServiceInterface: Get.find()));
   Get.lazyPut(() => ThemeController(sharedPreferences: Get.find()));
   Get.lazyPut(() => ChatController(chatServiceInterface: Get.find()));
@@ -593,13 +614,10 @@ Future<Map<String, Map<String, String>>> init() async {
   Get.lazyPut(() => TaxiReportController(reportServiceInterface: Get.find()));
 
   // P2-1 PERFORMANCE FIX (startup):
-  // The app is English-only (`AppConstants.languages` has exactly one
-  // entry). The previous Future.wait over a 1-element list added
-  // pointless allocation overhead for zero parallelism gain. We now
-  // build the single-element loaders list and await its first future
-  // directly. P2-1 keeps the original parallel loader structure intact
-  // so that re-enabling multi-language support later only requires
-  // populating `AppConstants.languages` with more entries.
+  // The language assets of every supported language are loaded in parallel.
+  // The original single language fast path is kept for the (default) case
+  // where only one language is configured, so the startup cost does not
+  // increase for the English only configuration.
   final List<LanguageModel> langs = AppConstants.languages;
   final List<Future<MapEntry<String, Map<String, String>>>> loaders =
       <Future<MapEntry<String, Map<String, String>>>>[
@@ -618,7 +636,16 @@ Future<Map<String, Map<String, String>>> init() async {
               mapped,
             );
           }(),
-      ];  // P2-1: English-only single language load (skip Future.wait overhead).
-  final MapEntry<String, Map<String, String>> entry = await loaders.first;
-  return <String, Map<String, String>>{entry.key: entry.value};
+      ];
+  if (loaders.length == 1) {
+    final MapEntry<String, Map<String, String>> entry = await loaders.first;
+    return <String, Map<String, String>>{entry.key: entry.value};
+  }
+  final List<MapEntry<String, Map<String, String>>> entries = await Future.wait(
+    loaders,
+  );
+  return <String, Map<String, String>>{
+    for (final MapEntry<String, Map<String, String>> entry in entries)
+      entry.key: entry.value,
+  };
 }

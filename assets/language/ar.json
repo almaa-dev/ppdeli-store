@@ -1,0 +1,17 @@
+{
+  "app_pinning_section": "حماية التطبيق",
+  "app_pinning_title": "تثبيت التطبيق (App Pinning)",
+  "app_pinning_description": "عند تفعيل هذه الميزة، يتم تثبيت تطبيق المحل على الشاشة لتقليل إمكانية خروج الموظفين منه أثناء العمل.",
+  "app_pinning_status_disabled": "الميزة غير مفعلة",
+  "app_pinning_status_awaiting": "بانتظار تأكيد تثبيت التطبيق",
+  "app_pinning_status_pinned": "التطبيق مثبت على الشاشة",
+  "app_pinning_status_cancelled": "تم إلغاء تثبيت التطبيق",
+  "app_pinning_status_unsupported": "الجهاز لا يدعم هذه الميزة",
+  "app_pinning_status_failed": "تعذر تفعيل التثبيت",
+  "app_pinning_stop_action": "إيقاف تثبيت التطبيق",
+  "app_pinning_disable_confirm": "هل تريد إيقاف تثبيت التطبيق؟ قد يطلب منك Android استخدام إيماءة النظام أو تأكيد النظام للخروج من تثبيت الشاشة.",
+  "app_pinning_stop_manual_required": "يتطلب Android استخدام إيماءة النظام أو تأكيد النظام للخروج من تثبيت الشاشة.",
+  "app_pinning_repin_offer": "لم يعد التطبيق مثبتاً على الشاشة. هل تريد تثبيته مرة أخرى؟",
+  "yes": "نعم",
+  "no": "لا"
+}
