@@ -566,11 +566,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
                 additionalCharge = order.additionalCharge!;
                 extraPackagingAmount = order.extraPackagingAmount!;
                 referrerBonusAmount = order.referrerBonusAmount!;
-                couponDiscount = order.couponDiscountAmount;
+                couponDiscount = order.couponDiscountAmount ?? 0;
                 if (isPrescriptionOrder!) {
                   double orderAmount = order.orderAmount ?? 0;
+                  // `orderAmount` is net of the coupon, so add the coupon
+                  // back to reconstruct the gross item price; `total`
+                  // below subtracts it again on its own line.
                   itemsPrice =
-                      (orderAmount + discount) -
+                      (orderAmount + discount + couponDiscount) -
                       ((taxIncluded! ? 0 : tax!) +
                           deliveryCharge! +
                           additionalCharge) -
@@ -594,7 +597,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
                   discount +
                   (taxIncluded! ? 0 : tax!) +
                   deliveryCharge! -
-                  couponDiscount! +
+                  couponDiscount +
                   dmTips! +
                   additionalCharge +
                   extraPackagingAmount -
@@ -2431,27 +2434,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
                                           ),
                                           const SizedBox(height: 10),
 
-                                          couponDiscount > 0
-                                              ? Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Text(
-                                                      'coupon_discount'.tr,
-                                                      style: robotoRegular,
-                                                    ),
-                                                    Text(
-                                                      '(-) ${PriceConverterHelper.convertPrice(couponDiscount)}',
-                                                      style: robotoRegular,
-                                                    ),
-                                                  ],
-                                                )
-                                              : const SizedBox(),
-                                          SizedBox(
-                                            height: couponDiscount > 0 ? 10 : 0,
-                                          ),
-
                                           (referrerBonusAmount > 0)
                                               ? Row(
                                                   mainAxisAlignment:
@@ -2497,6 +2479,28 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
                                                 ? 0
                                                 : 10,
                                           ),
+
+                                          // Coupon row sits directly under
+                                          // the tax row. It is always
+                                          // rendered and its value is
+                                          // dynamic: the actual coupon
+                                          // discount when applied, 0 when
+                                          // no coupon is on the invoice.
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                'coupon_discount'.tr,
+                                                style: robotoRegular,
+                                              ),
+                                              Text(
+                                                '(-) ${PriceConverterHelper.convertPrice(couponDiscount)}',
+                                                style: robotoRegular,
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
 
                                           Row(
                                             mainAxisAlignment:

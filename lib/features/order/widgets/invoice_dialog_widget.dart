@@ -189,12 +189,18 @@ class InvoiceDialogWidget extends StatelessWidget {
     if (isPrescriptionOrder!) {
       double orderAmount = order!.orderAmount ?? 0;
       double discount = order!.storeDiscountAmount ?? 0;
+      // `orderAmount` is already net of the coupon, so the coupon is added
+      // back here to reconstruct the gross item price; the totals block
+      // then subtracts it again on its own COUPON row. Without this the
+      // subtotal would be understated by the coupon amount whenever a
+      // coupon was applied.
+      double couponDiscount = order!.couponDiscountAmount ?? 0;
       double tax = order!.totalTaxAmount ?? 0;
       double deliveryCharge = order!.deliveryCharge ?? 0;
       double additionalCharge = order!.additionalCharge!;
       bool taxIncluded = order!.taxStatus ?? false;
       itemsPrice =
-          (orderAmount + discount) -
+          (orderAmount + discount + couponDiscount) -
           ((taxIncluded ? 0 : tax) + deliveryCharge + additionalCharge) -
           dmTips;
     }
@@ -988,16 +994,6 @@ class InvoiceDialogWidget extends StatelessWidget {
                             const SizedBox(height: 3),
                           ],
 
-                          if (order!.couponDiscountAmount! > 0) ...[
-                            PriceWidget(
-                              title: 'coupon_discount'.tr,
-                              value:
-                                  '- ${_priceDecimal(order!.couponDiscountAmount!)}',
-                              fontSize: fontSize,
-                            ),
-                            const SizedBox(height: 3),
-                          ],
-
                           if (order!.referrerBonusAmount! > 0) ...[
                             PriceWidget(
                               title: 'referral_discount'.tr,
@@ -1017,6 +1013,20 @@ class InvoiceDialogWidget extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                           ],
+
+                          // ──────────── COUPON DISCOUNT ────────────
+                          // Always rendered directly under the tax row so
+                          // the coupon field keeps its place in the layout.
+                          // The value is dynamic: it shows the actual
+                          // coupon discount when one was applied, and 0
+                          // (no discount) when no coupon is on the invoice.
+                          PriceWidget(
+                            title: 'coupon_discount'.tr,
+                            value:
+                                '- ${_priceDecimal(order!.couponDiscountAmount ?? 0)}',
+                            fontSize: fontSize,
+                          ),
+                          const SizedBox(height: 3),
 
                           if (dmTips > 0) ...[
                             PriceWidget(

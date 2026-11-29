@@ -1500,12 +1500,16 @@ class InvoiceReceiptBuilder {
     if (isPrescriptionOrder) {
       final double orderAmount = order.orderAmount ?? 0;
       final double discount = order.storeDiscountAmount ?? 0;
+      // `orderAmount` is already net of the coupon, so add the coupon
+      // back to reconstruct the gross item price; the totals block then
+      // subtracts it again on the COUPON row (preview parity).
+      final double couponDiscount = order.couponDiscountAmount ?? 0;
       final double tax = order.totalTaxAmount ?? 0;
       final double deliveryCharge = order.deliveryCharge ?? 0;
       final double additionalCharge = order.additionalCharge ?? 0;
       final bool taxIncluded = order.taxStatus ?? false;
       itemsPrice =
-          (orderAmount + discount) -
+          (orderAmount + discount + couponDiscount) -
           ((taxIncluded ? 0 : tax) + deliveryCharge + additionalCharge) -
           dmTips;
     }
@@ -1581,17 +1585,6 @@ class InvoiceReceiptBuilder {
         ),
       );
     }
-    if ((order.couponDiscountAmount ?? 0) > 0) {
-      bytes.addAll(
-        _addPriceLine(
-          generator,
-          'coupon_discount'.tr.toUpperCase(),
-          -order.couponDiscountAmount!,
-          signed: true,
-          metrics: m,
-        ),
-      );
-    }
     if ((order.referrerBonusAmount ?? 0) > 0) {
       bytes.addAll(
         _addPriceLine(
@@ -1614,6 +1607,24 @@ class InvoiceReceiptBuilder {
         ),
       );
     }
+    // ──────────── COUPON DISCOUNT ────────────
+    // Always printed directly under the TAX row so the coupon field keeps
+    // its place on the receipt, mirroring the on-screen preview. The value
+    // is dynamic: the actual coupon discount when one was applied, and 0
+    // when no coupon is on the invoice. `valueOverride` guarantees the
+    // leading "-" even at 0.00 (Dart treats -0.0 as >= 0, so the plain
+    // signed path would print "+ $0.00" and break preview parity).
+    final double couponDiscount = order.couponDiscountAmount ?? 0;
+    bytes.addAll(
+      _addPriceLine(
+        generator,
+        'coupon_discount'.tr.toUpperCase(),
+        -couponDiscount,
+        signed: true,
+        metrics: m,
+        valueOverride: '- ${_priceDecimal(couponDiscount)}',
+      ),
+    );
     if (dmTips > 0) {
       bytes.addAll(
         _addPriceLine(
@@ -1732,8 +1743,9 @@ class InvoiceReceiptBuilder {
     double amount, {
     bool signed = false,
     required _PaperMetrics metrics,
+    String? valueOverride,
   }) {
-    final String value = _priceSigned(amount, signed: signed);
+    final String value = valueOverride ?? _priceSigned(amount, signed: signed);
     // Paper-aware label/value split (all in Font A cells):
     //   * 80 mm: label = 30, value = 18   ("ITEM PRICE" / "$ 39.20"
     //                                          both fit easily)
