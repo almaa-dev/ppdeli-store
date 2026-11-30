@@ -1,0 +1,130 @@
+name: Build Flutter APK
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      GRADLE_OPTS: >-
+        -Dorg.gradle.daemon=false
+        -Dorg.gradle.parallel=true
+        -Dorg.gradle.caching=true
+        -Dorg.gradle.vfs.watch=false
+        -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
+        -Dkotlin.incremental=true
+        --warning-mode=none
+      JAVA_TOOL_OPTIONS: "-Xmx4g -Dfile.encoding=UTF-8"
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Pub Packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Prepare Build & Fetch Packages
+        run: |
+          mkdir -p android
+          grep -v -E '^(org\.gradle\.jvmargs|org\.gradle\.parallel|org\.gradle\.caching|org\.gradle\.workers\.max|android\.useAndroidX|android\.suppressUnsupportedCompileSdk)=' android/gradle.properties 2>/dev/null > android/gradle.properties.tmp || true
+          cat >> android/gradle.properties.tmp << 'EOF'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+          org.gradle.parallel=true
+          org.gradle.caching=true
+          org.gradle.workers.max=2
+          android.useAndroidX=true
+          android.suppressUnsupportedCompileSdk=35
+          EOF
+          mv android/gradle.properties.tmp android/gradle.properties
+          flutter pub get
+
+      - name: Build Split Release APKs
+        run: flutter build apk --release --split-per-abi --no-tree-shake-icons
+
+      - name: Upload Crashlytics Mapping (Optional)
+        if: success() && hashFiles('pubspec.yaml') != ''
+        continue-on-error: true
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+        run: |
+          MAPPING_FILE="build/app/outputs/mapping/release/mapping.txt"
+          grep -q "firebase_crashlytics" pubspec.yaml 2>/dev/null || exit 0
+          [ -f "$MAPPING_FILE" ] && [ -n "${FIREBASE_APP_ID:-}" ] || exit 0
+
+          SA_FILE=""
+          trap '[ -n "$SA_FILE" ] && rm -f "$SA_FILE" || true' EXIT
+
+          if [ -n "${GCP_SA_KEY:-}" ]; then
+            SA_FILE=$(mktemp)
+            printf '%s\n' "$GCP_SA_KEY" > "$SA_FILE"
+            export GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE"
+            npx --yes firebase-tools crashlytics:mappingfile:upload \
+              --app-id="$FIREBASE_APP_ID" \
+              --mapping-file="$MAPPING_FILE" >/dev/null 2>&1 || true
+          elif [ -n "${FIREBASE_TOKEN:-}" ]; then
+            npx --yes firebase-tools crashlytics:mappingfile:upload \
+              --app-id="$FIREBASE_APP_ID" \
+              --mapping-file="$MAPPING_FILE" \
+              --token="$FIREBASE_TOKEN" >/dev/null 2>&1 || true
+          fi
+
+      - name: Upload APKs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apks
+          path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload Logs on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            android/**/*.log
+            **/*.stacktrace
+            /tmp/hs_err_pid*.log
+            /tmp/java_pid*.hprof
+          if-no-files-found: ignore
+          retention-days: 7
